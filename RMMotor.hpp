@@ -287,6 +287,11 @@ class RMMotor : public Motor
       ++no_response_count_;
     }
 
+    if(no_response_count_ > NO_RESPONSE_THRESHOLD)
+    {
+      feedback_ = {};
+    }
+
     return no_response_count_ > NO_RESPONSE_THRESHOLD ? LibXR::ErrorCode::NO_RESPONSE
                                                       : LibXR::ErrorCode::OK;
   }
@@ -423,19 +428,21 @@ class RMMotor : public Motor
     {
       feedback_.position = -static_cast<float>(raw_angle) / MOTOR_ENC_RES *
                            static_cast<float>(LibXR::TWO_PI);
-      feedback_.velocity = static_cast<float>(-raw_velocity);
+      feedback_.velocity = -static_cast<float>(raw_velocity);
+      feedback_.torque =
+        -static_cast<float>(raw_current) * KGetTorque() * GetCurrentMAX() / MOTOR_CUR_RES;
     }
     else
     {
       feedback_.position = static_cast<float>(raw_angle) / MOTOR_ENC_RES *
                            static_cast<float>(LibXR::TWO_PI);
       feedback_.velocity = static_cast<float>(raw_velocity);
+      feedback_.torque =
+        static_cast<float>(raw_current) * KGetTorque() * GetCurrentMAX() / MOTOR_CUR_RES;
     }
 
     feedback_.abs_angle = LibXR::CycleValue<float>(feedback_.position);
     feedback_.omega = feedback_.velocity * (static_cast<float>(LibXR::TWO_PI) / 60.0f);
-    feedback_.torque =
-        static_cast<float>(raw_current) * KGetTorque() * GetCurrentMAX() / MOTOR_CUR_RES;
     feedback_.temp = static_cast<float>(raw_temp);
     feedback_.state = 1;
   }
